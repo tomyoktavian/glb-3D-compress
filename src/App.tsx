@@ -24,10 +24,10 @@ import {
   formatBytes,
   formatTris,
   makeConfig,
-  readCompressSSE,
   STAGE_LABELS,
   type CompressConfig,
 } from '@/lib/compress'
+import { compressGlb, inspectGlb } from '@/lib/glb-pipeline'
 import type { ModelEntry } from '@/lib/model'
 
 // ── Round floating action button (translucent glass, matches CompressSummary) ──
@@ -62,7 +62,8 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [stage, setStage] = useState('Compress model')
   const [liveActive, setLiveActive] = useState(false)
-  const [ktx2Available, setKtx2Available] = useState(true)
+  // KTX2/Basis encoding now runs in-browser (WASM), so it is always available.
+  const ktx2Available = true
   const [dragOver, setDragOver] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [layersOpen, setLayersOpen] = useState(false)
@@ -92,25 +93,6 @@ export default function App() {
     modelsRef.current = models
     activeRef.current = active
   }, [models, active])
-
-  // Detect KTX2 capability; hide option when toktx is missing.
-  useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch('/api/presets')
-        if (!res.ok) return
-        const data = await res.json()
-        setKtx2Available(Boolean(data.ktx2Available))
-        if (!data.ktx2Available) {
-          setConfig((c) =>
-            c.texture.format === 'ktx2' ? { ...c, texture: { ...c.texture, format: 'webp' } } : c,
-          )
-        }
-      } catch {
-        /* keep default; KTX2 errors clearly if used */
-      }
-    })()
-  }, [])
 
   // Revoke all object URLs on unmount.
   useEffect(
@@ -184,26 +166,16 @@ export default function App() {
     if (liveMode) setLiveActive(true)
 
     try {
-      const form = new FormData()
-      form.append('file', targetFile)
-      form.append('config', JSON.stringify(configRef.current))
-      form.append('stream', '1')
+      const out = await compressGlb(
+        targetFile,
+        configRef.current,
+        (s) => setStage(STAGE_LABELS[s] ?? 'Compressing…'),
+        abort.signal,
+      )
 
-      const res = await fetch('/api/compress', {
-        method: 'POST',
-        body: form,
-        headers: { Accept: 'text/event-stream' },
-        signal: abort.signal,
-      })
-      if (!res.ok || !res.body) {
-        const e = await res.json().catch(() => ({}))
-        throw new Error(e.error ?? 'Compression failed')
-      }
-
-      const out = await readCompressSSE(res.body, (s) => setStage(STAGE_LABELS[s] ?? 'Compressing…'))
-
-      const bin = Uint8Array.from(atob(out.data), (c) => c.charCodeAt(0))
-      const outUrl = URL.createObjectURL(new Blob([bin], { type: 'model/gltf-binary' }))
+      const outUrl = URL.createObjectURL(
+        new Blob([out.bytes as BlobPart], { type: 'model/gltf-binary' }),
+      )
 
       // Only refresh the after-viewer if this model is still the active one.
       if (activeRef.current?.id === targetId) {
@@ -272,14 +244,7 @@ export default function App() {
     setActiveId(id)
 
     try {
-      const form = new FormData()
-      form.append('file', f)
-      const res = await fetch('/api/inspect', { method: 'POST', body: form })
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}))
-        throw new Error(e.error ?? 'Inspect failed')
-      }
-      const data = await res.json()
+      const data = await inspectGlb(f)
       setModels((ms) =>
         ms.map((m) => (m.id === id ? { ...m, srcInfo: { fileSize: data.fileSize, tris: data.tris } } : m)),
       )

@@ -27,14 +27,6 @@ export interface CompressConfig {
   }
 }
 
-export interface CompressResult {
-  fileName: string
-  sourceSize: number
-  outputSize: number
-  stats: { tris: number; sourceTris: number }
-  data: string
-}
-
 // ── Quality slider → base targets (mirrors server presets.mjs) ──
 const SMALLEST = { ratio: 0.004, error: 0.02, edge: 256 }
 const BALANCED = { ratio: 0.008, error: 0.02, edge: 384 }
@@ -100,47 +92,4 @@ export function formatTris(n: number): string {
 export function savingsPercent(before: number, after: number): string {
   if (before <= 0) return '0%'
   return `−${(((before - after) / before) * 100).toFixed(0)}% smaller`
-}
-
-// ── SSE parsing ──
-interface SSEFrame {
-  event: string
-  data: string
-}
-function parseSSEFrame(frame: string): SSEFrame | null {
-  let event = 'message'
-  const dataLines: string[] = []
-  for (const line of frame.split('\n')) {
-    if (line.startsWith('event:')) event = line.slice(6).trim()
-    else if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''))
-  }
-  if (!dataLines.length) return null
-  return { event, data: dataLines.join('\n') }
-}
-export async function readCompressSSE(
-  body: ReadableStream<Uint8Array>,
-  onProgress: (stage: string) => void,
-): Promise<CompressResult> {
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let buf = ''
-  let result: CompressResult | null = null
-  let errMsg: string | null = null
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buf += decoder.decode(value, { stream: true })
-    let idx: number
-    while ((idx = buf.indexOf('\n\n')) !== -1) {
-      const frame = parseSSEFrame(buf.slice(0, idx))
-      buf = buf.slice(idx + 2)
-      if (!frame) continue
-      if (frame.event === 'progress') onProgress(frame.data)
-      else if (frame.event === 'result') result = JSON.parse(frame.data)
-      else if (frame.event === 'error') errMsg = frame.data
-    }
-  }
-  if (errMsg) throw new Error(errMsg)
-  if (!result) throw new Error('No result received')
-  return result
 }
