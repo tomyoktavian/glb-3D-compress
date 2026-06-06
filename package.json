@@ -1,0 +1,62 @@
+{
+  "name": "glb-32-compressor",
+  "description": "A web-based GLB compression tool built with React, Three.js, and Node.js. It allows users to upload GLB files, compress them using various techniques, and download the optimized versions.",
+  "author": {
+    "name": "tomyoktavian"
+  },
+  "private": false,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "start": "node server/index.mjs",
+    "preview": "npm run build && node server/index.mjs",
+    "lint": "eslint .",
+    "copy:assets": "node -e \"import('node:fs').then(fs=>{const s='node_modules/three/examples/jsm/libs/basis/';fs.mkdirSync('public/basis',{recursive:true});for(const f of ['basis_transcoder.js','basis_transcoder.wasm'])fs.copyFileSync(s+f,'public/basis/'+f);console.log('basis assets copied')})\""
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.5.0",
+    "@fontsource-variable/geist": "^5.2.9",
+    "@gltf-transform/core": "^4.3.0",
+    "@gltf-transform/extensions": "^4.3.0",
+    "@gltf-transform/functions": "^4.3.0",
+    "@hono/node-server": "^2.0.4",
+    "@tailwindcss/vite": "^4.3.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "draco3dgltf": "^1.5.7",
+    "hono": "^4.12.23",
+    "lucide-react": "^1.17.0",
+    "meshoptimizer": "^1.1.1",
+    "next-themes": "^0.4.6",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "shadcn": "^4.10.0",
+    "sharp": "^0.34.5",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.6.0",
+    "tailwindcss": "^4.3.0",
+    "three": "^0.184.0",
+    "tw-animate-css": "^1.4.0",
+    "vaul": "^1.1.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@hono/vite-dev-server": "^0.26.0",
+    "@types/node": "^24.13.1",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.184.1",
+    "@vitejs/plugin-react": "^6.0.1",
+    "eslint": "^10.3.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.2",
+    "globals": "^17.6.0",
+    "recast": "^0.23.11",
+    "tslib": "^2.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.59.2",
+    "vite": "^8.0.12"
+  }
+}
